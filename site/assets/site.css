@@ -305,6 +305,12 @@ body {
   text-underline-offset: 2px;
 }
 
+.prose a.guide-card,
+.prose a.guide-card:hover {
+  color: inherit;
+  text-decoration: none;
+}
+
 .prose code {
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   font-size: 0.88em;
