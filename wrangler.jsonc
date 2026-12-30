@@ -2,9 +2,16 @@
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "lumnoda",
   "compatibility_date": "2026-12-17",
+  "workers_dev": false,
   "observability": {
     "enabled": true
   },
+  "routes": [
+    {
+      "pattern": "lumnoda.com",
+      "custom_domain": true
+    }
+  ],
   "assets": {
     "directory": "site",
     "html_handling": "drop-trailing-slash"
