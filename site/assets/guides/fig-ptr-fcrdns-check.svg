@@ -1,0 +1,68 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 400" width="920" height="400" role="img" aria-labelledby="t6 d6">
+  <title id="t6">Forward-Confirmed Reverse DNS (FCrDNS) Verification Loop</title>
+  <desc id="d6">Two-step DNS verification checking that an IP address PTR record resolves to a hostname whose forward A record returns the exact same IP address.</desc>
+  <defs>
+    <marker id="a6" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M1 1.5 L8.5 5 L1 8.5 Z" fill="#0284c7"/>
+    </marker>
+    <marker id="a6g" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M1 1.5 L8.5 5 L1 8.5 Z" fill="#16a34a"/>
+    </marker>
+  </defs>
+  <style>
+    text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, sans-serif; }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+  </style>
+
+  <rect width="920" height="400" rx="16" fill="#ffffff"/>
+  <rect x="0.5" y="0.5" width="919" height="399" rx="15.5" fill="none" stroke="#e2e8f0"/>
+
+  <text x="32" y="38" font-size="16" font-weight="700" fill="#0f172a">Forward-Confirmed Reverse DNS (FCrDNS) Verification Loop</text>
+  <text x="32" y="58" font-size="12.5" fill="#64748b">A PTR hostname alone can be spoofed by any subnet holder; FCrDNS proves the domain owner agrees.</text>
+
+  <!-- Step 1: Start IP -->
+  <rect x="32" y="96" width="218" height="108" rx="12" fill="#0f172a"/>
+  <text x="48" y="120" font-size="11" font-weight="700" fill="#38bdf8">1. INPUT IP ADDRESS</text>
+  <text x="48" y="148" class="mono" font-size="15" font-weight="700" fill="#ffffff">198.51.100.42</text>
+  <text x="48" y="172" font-size="11" fill="#94a3b8">Reverse octets for ARPA zone:</text>
+  <text x="48" y="189" class="mono" font-size="10.5" fill="#bae6fd">42.100.51.198.in-addr.arpa</text>
+
+  <!-- Arrow 1 -> 2 -->
+  <path d="M250 150 L306 150" stroke="#0284c7" stroke-width="1.8" marker-end="url(#a6)"/>
+  <text x="278" y="140" text-anchor="middle" class="mono" font-size="10.5" font-weight="700" fill="#0284c7">PTR</text>
+
+  <!-- Step 2: PTR Result -->
+  <rect x="312" y="96" width="266" height="108" rx="12" fill="#f0f9ff" stroke="#7dd3fc"/>
+  <text x="328" y="120" font-size="11" font-weight="700" fill="#0369a1">2. REVERSE DNS LOOKUP</text>
+  <text x="328" y="146" class="mono" font-size="12" font-weight="700" fill="#0f172a">edge-42.net.example.com</text>
+  <text x="328" y="168" font-size="11.5" fill="#475569">Returned by subnet operator's</text>
+  <text x="328" y="185" font-size="11.5" fill="#475569">authoritative reverse zone</text>
+
+  <!-- Arrow 2 -> 3 -->
+  <path d="M578 150 L634 150" stroke="#0284c7" stroke-width="1.8" marker-end="url(#a6)"/>
+  <text x="606" y="140" text-anchor="middle" class="mono" font-size="10.5" font-weight="700" fill="#0284c7">A / AAAA</text>
+
+  <!-- Step 3: Forward Lookup -->
+  <rect x="640" y="96" width="248" height="108" rx="12" fill="#f8fafc" stroke="#cbd5e1"/>
+  <text x="656" y="120" font-size="11" font-weight="700" fill="#3730a3">3. FORWARD DNS LOOKUP</text>
+  <text x="656" y="146" class="mono" font-size="12.5" font-weight="700" fill="#0f172a">→ 198.51.100.42</text>
+  <text x="656" y="168" font-size="11.5" fill="#475569">Returned by domain owner's</text>
+  <text x="656" y="185" font-size="11.5" fill="#475569">authoritative forward DNS</text>
+
+  <!-- Comparison Outcomes -->
+  <path d="M764 204 L764 242" stroke="#16a34a" stroke-width="1.8" marker-end="url(#a6g)"/>
+
+  <rect x="32" y="248" width="414" height="120" rx="12" fill="#f0fdf4" stroke="#86efac"/>
+  <rect x="48" y="264" width="118" height="22" rx="11" fill="#dcfce7"/>
+  <text x="107" y="279" text-anchor="middle" font-size="11" font-weight="700" fill="#166534">PASS • MATCHED</text>
+  <text x="48" y="308" font-size="13" font-weight="700" fill="#0f172a">Forward IP == Original IP</text>
+  <text x="48" y="328" font-size="11.5" fill="#475569">Both the IP block holder and the DNS domain owner</text>
+  <text x="48" y="346" font-size="11.5" fill="#475569">corroborate the hostname (strong hygiene signal).</text>
+
+  <rect x="474" y="248" width="414" height="120" rx="12" fill="#fef2f2" stroke="#fca5a5"/>
+  <rect x="490" y="264" width="166" height="22" rx="11" fill="#fee2e2"/>
+  <text x="573" y="279" text-anchor="middle" font-size="11" font-weight="700" fill="#991b1b">FAIL • MISMATCH / NONE</text>
+  <text x="490" y="308" font-size="13" font-weight="700" fill="#0f172a">NXDOMAIN, Generic, or Different IP</text>
+  <text x="490" y="328" font-size="11.5" fill="#475569">Indicates unconfigured rDNS, stale host delegation,</text>
+  <text x="490" y="346" font-size="11.5" fill="#475569">or an unverified hostname claim in reverse DNS.</text>
+</svg>

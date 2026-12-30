@@ -1,0 +1,91 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 460" width="920" height="460" role="img" aria-labelledby="t1 d1">
+  <title id="t1">Global IP Address Allocation and BGP Announcement Hierarchy</title>
+  <desc id="d1">Flow from IANA through the five Regional Internet Registries to Local Internet Registries, Autonomous System Numbers, BGP prefix announcements, and final IP classifications.</desc>
+  <defs>
+    <marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M1 1.5 L8.5 5 L1 8.5 Z" fill="#64748b"/>
+    </marker>
+    <marker id="arr-sky" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M1 1.5 L8.5 5 L1 8.5 Z" fill="#0284c7"/>
+    </marker>
+  </defs>
+  <style>
+    text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, sans-serif; }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+  </style>
+
+  <rect width="920" height="460" rx="16" fill="#ffffff"/>
+  <rect x="0.5" y="0.5" width="919" height="459" rx="15.5" fill="none" stroke="#e2e8f0"/>
+
+  <!-- Header -->
+  <text x="32" y="38" font-size="16" font-weight="700" fill="#0f172a">How an IP Address Gets Allocated, Announced, and Classified</text>
+  <text x="32" y="58" font-size="12.5" fill="#64748b">Registry custody (IANA / RIR) is separate from real-time BGP routing and end-user deployment.</text>
+
+  <!-- Tier 1: IANA -->
+  <rect x="300" y="78" width="320" height="54" rx="10" fill="#0f172a"/>
+  <text x="460" y="101" text-anchor="middle" font-size="13.5" font-weight="700" fill="#ffffff">IANA (Global Number Pool)</text>
+  <text x="460" y="119" text-anchor="middle" font-size="11.5" fill="#94a3b8">Delegates /8 IPv4 &amp; /12 IPv6 blocks + ASN ranges</text>
+
+  <!-- Arrows Tier 1 -> Tier 2 -->
+  <path d="M460 132 L460 156" stroke="#64748b" stroke-width="1.6" marker-end="url(#arr)"/>
+
+  <!-- Tier 2: Five RIRs -->
+  <rect x="32" y="160" width="856" height="72" rx="12" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.2"/>
+  <text x="50" y="181" font-size="11.5" font-weight="700" fill="#0284c7" letter-spacing="0.04em">REGIONAL INTERNET REGISTRIES (5 RIRs)</text>
+
+  <g transform="translate(50, 192)">
+    <rect x="0" y="0" width="152" height="30" rx="6" fill="#e0f2fe" stroke="#7dd3fc"/>
+    <text x="76" y="19" text-anchor="middle" font-size="12" font-weight="600" fill="#0369a1">ARIN (North America)</text>
+
+    <rect x="166" y="0" width="152" height="30" rx="6" fill="#e0f2fe" stroke="#7dd3fc"/>
+    <text x="242" y="19" text-anchor="middle" font-size="12" font-weight="600" fill="#0369a1">RIPE NCC (Europe)</text>
+
+    <rect x="332" y="0" width="152" height="30" rx="6" fill="#e0f2fe" stroke="#7dd3fc"/>
+    <text x="408" y="19" text-anchor="middle" font-size="12" font-weight="600" fill="#0369a1">APNIC (Asia-Pacific)</text>
+
+    <rect x="498" y="0" width="152" height="30" rx="6" fill="#e0f2fe" stroke="#7dd3fc"/>
+    <text x="574" y="19" text-anchor="middle" font-size="12" font-weight="600" fill="#0369a1">LACNIC (Latin Am.)</text>
+
+    <rect x="664" y="0" width="156" height="30" rx="6" fill="#e0f2fe" stroke="#7dd3fc"/>
+    <text x="742" y="19" text-anchor="middle" font-size="12" font-weight="600" fill="#0369a1">AFRINIC (Africa)</text>
+  </g>
+
+  <!-- Arrows Tier 2 -> Tier 3 -->
+  <path d="M180 232 L180 264" stroke="#0284c7" stroke-width="1.6" marker-end="url(#arr-sky)"/>
+  <path d="M460 232 L460 264" stroke="#0284c7" stroke-width="1.6" marker-end="url(#arr-sky)"/>
+  <path d="M740 232 L740 264" stroke="#0284c7" stroke-width="1.6" marker-end="url(#arr-sky)"/>
+
+  <!-- Tier 3: Three network operator tracks -->
+  <!-- Track 1: Hosting / Cloud -->
+  <rect x="32" y="270" width="270" height="162" rx="12" fill="#f8fafc" stroke="#cbd5e1"/>
+  <rect x="48" y="284" width="122" height="22" rx="11" fill="#e0e7ff"/>
+  <text x="109" y="299" text-anchor="middle" font-size="11" font-weight="700" fill="#3730a3">HOSTING / CLOUD</text>
+  <text x="48" y="325" font-size="13.5" font-weight="700" fill="#0f172a">Datacenter ASN</text>
+  <text x="48" y="344" font-size="11.5" fill="#475569">LIR or cloud operator holds</text>
+  <text x="48" y="360" font-size="11.5" fill="#475569">prefix &amp; announces via BGP</text>
+  <rect x="48" y="374" width="238" height="44" rx="8" fill="#ffffff" stroke="#e2e8f0"/>
+  <text x="58" y="392" class="mono" font-size="10.5" fill="#0f172a">Org: Cloud / Colocation</text>
+  <text x="58" y="408" class="mono" font-size="10.5" fill="#64748b">PTR: vm-42.compute.example</text>
+
+  <!-- Track 2: Static ISP -->
+  <rect x="325" y="270" width="270" height="162" rx="12" fill="#f0fdf4" stroke="#86efac"/>
+  <rect x="341" y="284" width="136" height="22" rx="11" fill="#dcfce7"/>
+  <text x="409" y="299" text-anchor="middle" font-size="11" font-weight="700" fill="#166534">STATIC ISP / HYBRID</text>
+  <text x="341" y="325" font-size="13.5" font-weight="700" fill="#0f172a">Consumer-ASN Hosted</text>
+  <text x="341" y="344" font-size="11.5" fill="#475569">ISP-registered subnet leased</text>
+  <text x="341" y="360" font-size="11.5" fill="#475569">and routed from a datacenter</text>
+  <rect x="341" y="374" width="238" height="44" rx="8" fill="#ffffff" stroke="#bbf7d0"/>
+  <text x="351" y="392" class="mono" font-size="10.5" fill="#0f172a">Org: Telecom / Broadband ISP</text>
+  <text x="351" y="408" class="mono" font-size="10.5" fill="#64748b">Route: Dual-homed BGP, static</text>
+
+  <!-- Track 3: Residential -->
+  <rect x="618" y="270" width="270" height="162" rx="12" fill="#f0f9ff" stroke="#7dd3fc"/>
+  <rect x="634" y="284" width="150" height="22" rx="11" fill="#e0f2fe"/>
+  <text x="709" y="299" text-anchor="middle" font-size="11" font-weight="700" fill="#0369a1">CONSUMER BROADBAND</text>
+  <text x="634" y="325" font-size="13.5" font-weight="700" fill="#0f172a">Residential Access ASN</text>
+  <text x="634" y="344" font-size="11.5" fill="#475569">ISP assigns address to fiber,</text>
+  <text x="634" y="360" font-size="11.5" fill="#475569">cable, or DSL subscriber CPE</text>
+  <rect x="634" y="374" width="238" height="44" rx="8" fill="#ffffff" stroke="#bae6fd"/>
+  <text x="644" y="392" class="mono" font-size="10.5" fill="#0f172a">Org: Retail ISP (DHCP/PPPoE)</text>
+  <text x="644" y="408" class="mono" font-size="10.5" fill="#64748b">PTR: c-198-51-100.isp.net</text>
+</svg>

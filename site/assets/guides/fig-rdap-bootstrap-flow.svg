@@ -1,0 +1,81 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 420" width="920" height="420" role="img" aria-labelledby="t5 d5">
+  <title id="t5">RFC 7484 RDAP Bootstrap and Authoritative Resolution Flow</title>
+  <desc id="d5">Step-by-step diagram showing how an HTTP RDAP query routes through the IANA bootstrap registry to the authoritative RIR server and returns structured JSON.</desc>
+  <defs>
+    <marker id="a5" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M1 1.5 L8.5 5 L1 8.5 Z" fill="#0284c7"/>
+    </marker>
+    <marker id="a5g" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M1 1.5 L8.5 5 L1 8.5 Z" fill="#16a34a"/>
+    </marker>
+  </defs>
+  <style>
+    text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, sans-serif; }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+  </style>
+
+  <rect width="920" height="420" rx="16" fill="#ffffff"/>
+  <rect x="0.5" y="0.5" width="919" height="419" rx="15.5" fill="none" stroke="#e2e8f0"/>
+
+  <text x="32" y="38" font-size="16" font-weight="700" fill="#0f172a">RDAP Bootstrap &amp; Authoritative Resolution Pipeline (RFC 7484 / RFC 9083)</text>
+  <text x="32" y="58" font-size="12.5" fill="#64748b">Unlike legacy port-43 WHOIS, RDAP runs over HTTPS with deterministic redirects and typed JSON responses.</text>
+
+  <!-- Step 1: Client -->
+  <rect x="32" y="96" width="212" height="128" rx="12" fill="#0f172a"/>
+  <text x="48" y="120" font-size="11" font-weight="700" fill="#38bdf8">STEP 1 • CLIENT REQUEST</text>
+  <text x="48" y="144" font-size="13.5" font-weight="700" fill="#ffffff">Engineering Script</text>
+  <rect x="46" y="158" width="184" height="50" rx="8" fill="#1e293b"/>
+  <text x="56" y="177" class="mono" font-size="10.5" fill="#e2e8f0">GET /ip/198.51.100.42</text>
+  <text x="56" y="195" class="mono" font-size="10.5" fill="#7dd3fc">Accept: rdap+json</text>
+
+  <!-- Arrow 1 -> 2 -->
+  <path d="M244 160 L292 160" stroke="#0284c7" stroke-width="1.8" marker-end="url(#a5)"/>
+
+  <!-- Step 2: Bootstrap -->
+  <rect x="298" y="96" width="246" height="128" rx="12" fill="#f0f9ff" stroke="#7dd3fc"/>
+  <text x="314" y="120" font-size="11" font-weight="700" fill="#0369a1">STEP 2 • IANA BOOTSTRAP</text>
+  <text x="314" y="144" font-size="13.5" font-weight="700" fill="#0f172a">rdap.org / ipv4.json</text>
+  <text x="314" y="166" font-size="11.5" fill="#475569">Matches IP prefix against</text>
+  <text x="314" y="182" font-size="11.5" fill="#475569">IANA bootstrap table and</text>
+  <text x="314" y="198" class="mono" font-size="11" fill="#0284c7">HTTP 302 → Authoritative RIR</text>
+
+  <!-- Arrow 2 -> 3 -->
+  <path d="M544 160 L592 160" stroke="#0284c7" stroke-width="1.8" marker-end="url(#a5)"/>
+
+  <!-- Step 3: Authoritative RIR -->
+  <rect x="598" y="96" width="290" height="128" rx="12" fill="#f8fafc" stroke="#cbd5e1"/>
+  <text x="614" y="120" font-size="11" font-weight="700" fill="#3730a3">STEP 3 • AUTHORITATIVE RIR</text>
+  <text x="614" y="144" font-size="13.5" font-weight="700" fill="#0f172a">RIR RDAP Endpoint</text>
+  <text x="614" y="166" class="mono" font-size="10.5" fill="#334155">rdap.arin.net/registry/ip/...</text>
+  <text x="614" y="184" class="mono" font-size="10.5" fill="#334155">rdap.db.ripe.net/ip/...</text>
+  <text x="614" y="202" class="mono" font-size="10.5" fill="#334155">rdap.apnic.net/ip/...</text>
+
+  <!-- Return arrow Step 3 -> Output panel -->
+  <path d="M743 224 L743 254" stroke="#16a34a" stroke-width="1.8" marker-end="url(#a5g)"/>
+
+  <!-- Output structured JSON card -->
+  <rect x="32" y="260" width="856" height="132" rx="12" fill="#f0fdf4" stroke="#86efac"/>
+  <text x="50" y="284" font-size="11.5" font-weight="700" fill="#166534">STEP 4 • STRUCTURED JSON FIELDS EXTRACTED FOR AUTOMATION</text>
+
+  <g transform="translate(50, 298)">
+    <rect x="0" y="0" width="194" height="76" rx="8" fill="#ffffff" stroke="#bbf7d0"/>
+    <text x="12" y="22" class="mono" font-size="11" font-weight="700" fill="#0f172a">cidr0_cidrs</text>
+    <text x="12" y="41" font-size="11" fill="#475569">Allocated IPv4/IPv6</text>
+    <text x="12" y="57" font-size="11" fill="#475569">CIDR block boundaries</text>
+
+    <rect x="208" y="0" width="194" height="76" rx="8" fill="#ffffff" stroke="#bbf7d0"/>
+    <text x="220" y="22" class="mono" font-size="11" font-weight="700" fill="#0f172a">entities[].vcard</text>
+    <text x="220" y="41" font-size="11" fill="#475569">Registrant org name,</text>
+    <text x="220" y="57" font-size="11" fill="#475569">abuse &amp; tech contacts</text>
+
+    <rect x="416" y="0" width="194" height="76" rx="8" fill="#ffffff" stroke="#bbf7d0"/>
+    <text x="428" y="22" class="mono" font-size="11" font-weight="700" fill="#0f172a">events[]</text>
+    <text x="428" y="41" font-size="11" fill="#475569">Registration date &amp;</text>
+    <text x="428" y="57" font-size="11" fill="#475569">last-changed timestamp</text>
+
+    <rect x="624" y="0" width="196" height="76" rx="8" fill="#ffffff" stroke="#bbf7d0"/>
+    <text x="636" y="22" class="mono" font-size="11" font-weight="700" fill="#0f172a">remarks / links</text>
+    <text x="636" y="41" font-size="11" fill="#475569">Geofeed URL pointers</text>
+    <text x="636" y="57" font-size="11" fill="#475569">&amp; allocation type notes</text>
+  </g>
+</svg>

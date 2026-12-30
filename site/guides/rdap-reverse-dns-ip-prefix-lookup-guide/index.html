@@ -1,0 +1,288 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>A Practical Guide to RDAP, Reverse DNS (PTR), and IP Prefix Lookup | Lumnoda</title>
+  <meta name="description" content="Hands-on engineering guide to querying RFC 7484 RDAP endpoints, inspecting BGP prefix origin ASNs via RIPEstat and DNS, and verifying Forward-Confirmed Reverse DNS (FCrDNS)." />
+  <link rel="canonical" href="https://lumnoda.com/guides/rdap-reverse-dns-ip-prefix-lookup-guide" />
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="/assets/site.css" />
+  <meta property="og:type" content="article" />
+  <meta property="og:site_name" content="Lumnoda" />
+  <meta property="og:title" content="A Practical Guide to RDAP, Reverse DNS (PTR), and IP Prefix Lookup" />
+  <meta property="og:description" content="Command-line workflows using curl, jq, and dig to inspect IP ownership via RDAP, trace BGP origin prefixes, and validate FCrDNS records." />
+  <meta property="og:url" content="https://lumnoda.com/guides/rdap-reverse-dns-ip-prefix-lookup-guide" />
+  <meta property="og:image" content="https://lumnoda.com/assets/guides/cover-rdap-ptr.jpg" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="675" />
+  <meta property="og:image:alt" content="Isometric frosted-glass protocol lenses aligned along bidirectional luminous sky-blue optical beams" />
+  <meta property="article:published_time" content="2026-12-30T00:00:00Z" />
+  <meta property="article:modified_time" content="2026-12-30T00:00:00Z" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="A Practical Guide to RDAP, Reverse DNS (PTR), and IP Prefix Lookup" />
+  <meta name="twitter:description" content="CLI workflows for RFC 7484 RDAP JSON queries, BGP prefix origin checks, and FCrDNS verification." />
+  <meta name="twitter:image" content="https://lumnoda.com/assets/guides/cover-rdap-ptr.jpg" />
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "TechArticle",
+        "headline": "A Practical Guide to RDAP, Reverse DNS (PTR), and IP Prefix Lookup",
+        "description": "Hands-on engineering guide to querying RFC 7484 RDAP endpoints, inspecting BGP prefix origin ASNs via RIPEstat and DNS, and verifying Forward-Confirmed Reverse DNS (FCrDNS).",
+        "image": "https://lumnoda.com/assets/guides/cover-rdap-ptr.jpg",
+        "datePublished": "2026-12-30T00:00:00Z",
+        "dateModified": "2026-12-30T00:00:00Z",
+        "author": {
+          "@type": "Organization",
+          "name": "Lumnoda Engineering",
+          "url": "https://lumnoda.com/"
+        },
+        "publisher": {
+          "@type": "Organization",
+          "name": "Lumnoda",
+          "url": "https://lumnoda.com/",
+          "logo": {
+            "@type": "ImageObject",
+            "url": "https://lumnoda.com/favicon.svg"
+          }
+        },
+        "mainEntityOfPage": "https://lumnoda.com/guides/rdap-reverse-dns-ip-prefix-lookup-guide"
+      },
+      {
+        "@type": "BreadcrumbList",
+        "itemListElement": [
+          { "@type": "ListItem", "position": 1, "name": "Lumnoda", "item": "https://lumnoda.com/" },
+          { "@type": "ListItem", "position": 2, "name": "Guides", "item": "https://lumnoda.com/guides" },
+          { "@type": "ListItem", "position": 3, "name": "RDAP, Reverse DNS & IP Prefix Lookup Guide", "item": "https://lumnoda.com/guides/rdap-reverse-dns-ip-prefix-lookup-guide" }
+        ]
+      }
+    ]
+  }
+  </script>
+</head>
+<body>
+  <div class="wrap-narrow">
+    <header class="site-header">
+      <a class="brand" href="/">
+        <svg width="28" height="28" viewBox="0 0 28 28" fill="none" aria-hidden="true">
+          <rect width="28" height="28" rx="7" fill="#0f172a" />
+          <circle cx="9.5" cy="14" r="3" fill="#38bdf8" />
+          <circle cx="18.5" cy="9.5" r="2.5" fill="#e0f2fe" />
+          <circle cx="18.5" cy="18.5" r="2.5" fill="#7dd3fc" />
+          <path d="M12.2 12.7L16.2 10.6M12.2 15.3L16.2 17.4" stroke="#38bdf8" stroke-width="1.6" stroke-linecap="round" />
+        </svg>
+        <span>Lumnoda</span>
+      </a>
+      <nav class="top-nav" aria-label="Primary">
+        <a href="/">Overview</a>
+        <a href="/guides" aria-current="page">Guides</a>
+      </nav>
+    </header>
+
+    <main>
+      <nav class="breadcrumbs" aria-label="Breadcrumb">
+        <a href="/">Home</a>
+        <span aria-hidden="true">/</span>
+        <a href="/guides">Guides</a>
+        <span aria-hidden="true">/</span>
+        <span>Diagnostics &amp; CLI</span>
+      </nav>
+
+      <article class="prose">
+        <header class="article-header">
+          <span class="guide-tag">Diagnostics &amp; CLI</span>
+          <h1>A Practical Guide to RDAP, Reverse DNS (PTR), and IP Prefix Lookup</h1>
+          <p class="article-lead">
+            Whenever you audit outbound infrastructure, investigate suspicious log entries, or validate regional network endpoints, relying on opaque web lookup boxes slows debugging down. With three open protocols—RDAP, public BGP prefix feeds, and Reverse DNS—you can verify IP provenance directly from any terminal or CI pipeline.
+          </p>
+          <div class="article-meta">
+            <span>By Lumnoda Engineering</span>
+            <span>&middot;</span>
+            <time datetime="2026-12-30">December 30, 2026</time>
+            <span>&middot;</span>
+            <span>9 min read</span>
+          </div>
+        </header>
+
+        <figure class="cover-figure">
+          <picture>
+            <source srcset="/assets/guides/cover-rdap-ptr.webp" type="image/webp" />
+            <img src="/assets/guides/cover-rdap-ptr.jpg" width="1200" height="675" fetchpriority="high" alt="Isometric frosted-glass inspection lenses and protocol planes along bidirectional glowing sky-blue optical query paths" />
+          </picture>
+          <figcaption>Combining authoritative RDAP JSON metadata, live BGP origin announcements, and forward-confirmed reverse DNS yields a complete audit trail for any IP.</figcaption>
+        </figure>
+
+        <nav class="toc" aria-label="Table of contents">
+          <p class="toc-title">On this page</p>
+          <ol>
+            <li><a href="#why-rdap">Why RDAP Replaced Port-43 WHOIS for Automation</a></li>
+            <li><a href="#rdap-cli">Querying Authoritative RIR Data with curl and jq</a></li>
+            <li><a href="#bgp-prefix">Checking Live BGP Prefix &amp; Origin ASN</a></li>
+            <li><a href="#reverse-dns">Reverse DNS (PTR) and FCrDNS Verification</a></li>
+            <li><a href="#combined-audit">Putting All Three Together in a 10-Second Audit</a></li>
+          </ol>
+        </nav>
+
+        <h2 id="why-rdap">1. Why RDAP Replaced Port-43 WHOIS for Automation</h2>
+        <p>
+          Classic port-43 WHOIS (RFC 3912) was never designed for machine parsing. Each Regional Internet Registry emits a slightly different plain-text layout, field names vary (<code>OrgName</code> in ARIN vs. <code>descr</code> and <code>netname</code> in RIPE NCC), non-ASCII encodings are inconsistent, and requests travel in cleartext without standard HTTP status codes.
+        </p>
+        <p>
+          The <strong>Registration Data Access Protocol (RDAP)</strong>, standardized across RFC 7480–7484 and RFC 9083, fixes those pain points. RDAP runs over HTTPS, returns a standardized <code>application/rdap+json</code> schema across all five RIRs, supports deterministic redirects via IANA bootstrap files, and exposes structured rate-limit headers (<code>HTTP 429</code>) suitable for automated pipelines.
+        </p>
+
+        <figure class="diagram-figure">
+          <img src="/assets/guides/fig-rdap-bootstrap-flow.svg" width="920" height="420" loading="lazy" alt="Four-step flow diagram showing an HTTP RDAP query routed through the IANA bootstrap service to the authoritative RIR endpoint and returning cidr0_cidrs, entities, events, and remarks JSON" />
+          <figcaption>Figure 1 — RFC 7484 bootstrap routing eliminates hardcoded WHOIS servers and returns uniform JSON fields across ARIN, RIPE NCC, APNIC, LACNIC, and AFRINIC.</figcaption>
+        </figure>
+
+        <h2 id="rdap-cli">2. Querying Authoritative RIR Data with curl and jq</h2>
+        <p>
+          For interactive lookups, the public bootstrap redirector at <code>https://rdap.org/ip/&lt;address&gt;</code> forwards your request with an HTTP 302 to the authoritative RIR endpoint. (In high-volume production services, cache IANA's official <code>https://data.iana.org/rdap/ipv4.json</code> and <code>ipv6.json</code> tables locally and query the RIR servers directly.)
+        </p>
+        <pre><code># Follow bootstrap redirect and extract key allocation metadata
+curl -sSL -H "Accept: application/rdap+json" https://rdap.org/ip/1.1.1.1 | jq '{
+  handle,
+  name,
+  country,
+  type,
+  startAddress,
+  endAddress,
+  cidrs: .cidr0_cidrs,
+  events: (.events | map({action: .eventAction, date: .eventDate})),
+  geofeed: ([.links[]? | select(.rel == "geofeed") | .href])
+}'</code></pre>
+        <p>
+          Four fields deserve immediate attention during an infrastructure audit:
+        </p>
+        <ul>
+          <li><code>cidr0_cidrs</code>: Shows the exact administrative prefix boundary (for example, a <code>/24</code> sub-assignment vs. a parent <code>/16</code>).</li>
+          <li><code>entities</code> &amp; <code>vcardArray</code>: Identifies the legal registrant and abuse desk contact (look for role <code>registrant</code> and <code>abuse</code>).</li>
+          <li><code>events</code>: The <code>last changed</code> timestamp reveals whether the allocation was recently transferred or re-assigned—an early clue for potential geolocation lag.</li>
+          <li><code>links</code> / <code>remarks</code>: Increasingly contains an <strong>RFC 8805 / RFC 9092 Geofeed</strong> link showing where the operator declares the prefix is physically located.</li>
+        </ul>
+
+        <h2 id="bgp-prefix">3. Checking Live BGP Prefix &amp; Origin ASN</h2>
+        <p>
+          Remember that RDAP tells you who <em>owns</em> an IP block on paper, whereas BGP tells you which Autonomous System is <em>routing</em> it right now. In leased IPv4 deployments, the RDAP registrant and the active BGP origin ASN are frequently different organizations.
+        </p>
+        <p>
+          Two fast, script-friendly ways exist to inspect the active BGP prefix and origin ASN without running a full BGP router:
+        </p>
+        <pre><code># Option A: RIPEstat public REST API (active announced prefix + origin ASN)
+curl -s "https://stat.ripe.net/data/network-info/data.json?resource=1.1.1.1" | jq '.data'
+
+# Option B: Team Cymru DNS-to-ASN lookup (reverse octets of IPv4)
+dig +short TXT 1.1.1.1.origin.asn.cymru.com
+# Output format: "ASN | BGP Prefix | Country | RIR | Allocation Date"</code></pre>
+        <p>
+          Comparing the RDAP CIDR with the BGP-announced prefix immediately surfaces subnet slicing: a parent <code>/16</code> in RDAP might be de-aggregated into smaller <code>/24</code> BGP announcements routed out of completely different countries or datacenters.
+        </p>
+
+        <h2 id="reverse-dns">4. Reverse DNS (PTR) and FCrDNS Verification</h2>
+        <p>
+          Reverse DNS maps an IP address back to a hostname via a <code>PTR</code> record inside the special <code>in-addr.arpa</code> (IPv4) or <code>ip6.arpa</code> (IPv6) zones. For an IPv4 address such as <code>198.51.100.42</code>, the octets are reversed into <code>42.100.51.198.in-addr.arpa</code>.
+        </p>
+        <p>
+          However, a raw PTR record by itself is only an unverified claim: whoever controls the reverse DNS delegation for an IP block can set its PTR string to any hostname they please, even a domain they do not own. That is why mail servers, telemetry validators, and enterprise security filters rely on <strong>Forward-Confirmed Reverse DNS (FCrDNS)</strong>.
+        </p>
+
+        <figure class="diagram-figure">
+          <img src="/assets/guides/fig-ptr-fcrdns-check.svg" width="920" height="400" loading="lazy" alt="Two-step verification loop diagram showing a PTR reverse lookup from 198.51.100.42 to edge-42.net.example.com followed by a forward A lookup confirming the same IP address" />
+          <figcaption>Figure 2 — FCrDNS requires two independent DNS delegations to agree: the IP operator's reverse PTR zone and the domain owner's forward A/AAAA zone.</figcaption>
+        </figure>
+
+        <p>
+          Verifying FCrDNS from the command line takes two <code>dig</code> calls:
+        </p>
+        <pre><code># Step 1: Reverse PTR lookup (-x handles reversing IPv4/IPv6 automatically)
+PTR=$(dig +short -x 1.1.1.1 | sed 's/\.$//')
+echo "PTR: $PTR"
+
+# Step 2: Forward A lookup on the returned hostname
+dig +short A "$PTR"
+# FCrDNS passes if the original IP appears in the forward answer set</code></pre>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Observation</th>
+                <th>Typical Meaning</th>
+                <th>Operational Implication</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>FCrDNS matches ISP/org domain</strong></td>
+                <td>Cleanly maintained host or structured broadband pool</td>
+                <td>Strong signal of intentional operator management</td>
+              </tr>
+              <tr>
+                <td><strong>PTR exists, forward lookup fails (NXDOMAIN)</strong></td>
+                <td>Stale delegation or unverified custom PTR string</td>
+                <td>Do not trust the claimed hostname; rely on RDAP + BGP</td>
+              </tr>
+              <tr>
+                <td><strong>No PTR record (NXDOMAIN on ARPA)</strong></td>
+                <td>Common on newly provisioned cloud or unbranded blocks</td>
+                <td>Normal for API clients; problematic for outbound SMTP mail</td>
+              </tr>
+              <tr>
+                <td><strong>Generic dynamic pattern (<code>dyn-</code>, <code>pool-</code>)</strong></td>
+                <td>Consumer broadband DHCP/PPPoE address range</td>
+                <td>Expect periodic IP rotation and regional BNG aggregation</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h2 id="combined-audit">5. Putting All Three Together in a 10-Second Audit</h2>
+        <p>
+          When onboarding a new regional egress pool, debugging an unexpected geolocation alert, or triaging an unfamiliar traffic source, checking all three layers together gives you deterministic ground truth instead of guesswork:
+        </p>
+        <ol>
+          <li><strong>RDAP</strong> establishes legal custody, sub-allocation boundaries, last-changed date, and optional RFC 8805 geofeed links.</li>
+          <li><strong>BGP Origin Lookup</strong> confirms which ASN and prefix length actually route packets on the live Internet today.</li>
+          <li><strong>PTR + FCrDNS</strong> validates hostname hygiene and often reveals whether the host sits in a structured broadband pool, a cloud region, or a dedicated enterprise edge.</li>
+        </ol>
+
+        <div class="callout">
+          <strong>Automation tip:</strong> Cache IANA's RDAP bootstrap files locally, respect RIR rate limits with exponential backoff on <code>HTTP 429</code>, and store lookup results keyed by <em>announced BGP prefix</em> rather than single IP addresses to cut external query volume by orders of magnitude.
+        </div>
+
+        <section class="related-box" aria-label="Related guides">
+          <h2>Continue Reading</h2>
+          <div class="guides-grid">
+            <a class="guide-card" href="/guides/isp-vs-datacenter-vs-residential-ips-asn-rir">
+              <div class="guide-card-body">
+                <span class="guide-tag">ASN &amp; Registries</span>
+                <h3>ISP vs. Datacenter vs. Residential IPs</h3>
+                <p>How IANA, RIR records, BGP peering graphs, and rDNS separate hosting, static ISP, and consumer broadband ranges.</p>
+              </div>
+            </a>
+            <a class="guide-card" href="/guides/why-ip-geolocation-databases-disagree">
+              <div class="guide-card-body">
+                <span class="guide-tag">Geolocation &amp; BGP</span>
+                <h3>Why IP Geolocation Databases Disagree</h3>
+                <p>Why MaxMind, IPinfo, and RIR records diverge across transferred subnets and Anycast networks.</p>
+              </div>
+            </a>
+          </div>
+        </section>
+      </article>
+    </main>
+
+    <footer class="site-footer">
+      <span>&copy; 2026 Lumnoda. All rights reserved.</span>
+      <nav aria-label="Footer">
+        <a href="/guides">Guides</a>
+        <a href="/privacy">Privacy Policy</a>
+        <a href="/terms">Terms of Service</a>
+      </nav>
+    </footer>
+  </div>
+</body>
+</html>

@@ -1,0 +1,266 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Why IP Geolocation Databases Disagree: RIR Feeds, Anycast &amp; Drift | Lumnoda</title>
+  <meta name="description" content="Understand why MaxMind, IPinfo, and RIR lookups often disagree on an IP address's country or city—covering IPv4 transfers, BGP Anycast, RFC 8805 geofeeds, and engineering diagnostics." />
+  <link rel="canonical" href="https://lumnoda.com/guides/why-ip-geolocation-databases-disagree" />
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="/assets/site.css" />
+  <meta property="og:type" content="article" />
+  <meta property="og:site_name" content="Lumnoda" />
+  <meta property="og:title" content="Why IP Geolocation Databases Disagree: RIR Feeds, Anycast, and Subnet Reallocation" />
+  <meta property="og:description" content="A deep dive into the four data pipelines behind GeoIP databases, why subnet transfers and BGP Anycast cause drift, and how operators fix inaccurate records with RFC 8805." />
+  <meta property="og:url" content="https://lumnoda.com/guides/why-ip-geolocation-databases-disagree" />
+  <meta property="og:image" content="https://lumnoda.com/assets/guides/cover-geoip-drift.jpg" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="675" />
+  <meta property="og:image:alt" content="Minimalist wireframe globe with luminous BGP Anycast routing arcs and concentric geolocation rings" />
+  <meta property="article:published_time" content="2026-12-30T00:00:00Z" />
+  <meta property="article:modified_time" content="2026-12-30T00:00:00Z" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="Why IP Geolocation Databases Disagree: RIR Feeds, Anycast &amp; Drift" />
+  <meta name="twitter:description" content="Why the same IP maps to different cities across MaxMind, IPinfo, and RIRs—and how to verify real POP location." />
+  <meta name="twitter:image" content="https://lumnoda.com/assets/guides/cover-geoip-drift.jpg" />
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "TechArticle",
+        "headline": "Why IP Geolocation Databases Disagree: RIR Feeds, Anycast, and Subnet Reallocation",
+        "description": "Understand why MaxMind, IPinfo, and RIR lookups often disagree on an IP address's country or city—covering IPv4 transfers, BGP Anycast, RFC 8805 geofeeds, and engineering diagnostics.",
+        "image": "https://lumnoda.com/assets/guides/cover-geoip-drift.jpg",
+        "datePublished": "2026-12-30T00:00:00Z",
+        "dateModified": "2026-12-30T00:00:00Z",
+        "author": {
+          "@type": "Organization",
+          "name": "Lumnoda Engineering",
+          "url": "https://lumnoda.com/"
+        },
+        "publisher": {
+          "@type": "Organization",
+          "name": "Lumnoda",
+          "url": "https://lumnoda.com/",
+          "logo": {
+            "@type": "ImageObject",
+            "url": "https://lumnoda.com/favicon.svg"
+          }
+        },
+        "mainEntityOfPage": "https://lumnoda.com/guides/why-ip-geolocation-databases-disagree"
+      },
+      {
+        "@type": "BreadcrumbList",
+        "itemListElement": [
+          { "@type": "ListItem", "position": 1, "name": "Lumnoda", "item": "https://lumnoda.com/" },
+          { "@type": "ListItem", "position": 2, "name": "Guides", "item": "https://lumnoda.com/guides" },
+          { "@type": "ListItem", "position": 3, "name": "Why IP Geolocation Databases Disagree", "item": "https://lumnoda.com/guides/why-ip-geolocation-databases-disagree" }
+        ]
+      }
+    ]
+  }
+  </script>
+</head>
+<body>
+  <div class="wrap-narrow">
+    <header class="site-header">
+      <a class="brand" href="/">
+        <svg width="28" height="28" viewBox="0 0 28 28" fill="none" aria-hidden="true">
+          <rect width="28" height="28" rx="7" fill="#0f172a" />
+          <circle cx="9.5" cy="14" r="3" fill="#38bdf8" />
+          <circle cx="18.5" cy="9.5" r="2.5" fill="#e0f2fe" />
+          <circle cx="18.5" cy="18.5" r="2.5" fill="#7dd3fc" />
+          <path d="M12.2 12.7L16.2 10.6M12.2 15.3L16.2 17.4" stroke="#38bdf8" stroke-width="1.6" stroke-linecap="round" />
+        </svg>
+        <span>Lumnoda</span>
+      </a>
+      <nav class="top-nav" aria-label="Primary">
+        <a href="/">Overview</a>
+        <a href="/guides" aria-current="page">Guides</a>
+      </nav>
+    </header>
+
+    <main>
+      <nav class="breadcrumbs" aria-label="Breadcrumb">
+        <a href="/">Home</a>
+        <span aria-hidden="true">/</span>
+        <a href="/guides">Guides</a>
+        <span aria-hidden="true">/</span>
+        <span>Geolocation &amp; BGP</span>
+      </nav>
+
+      <article class="prose">
+        <header class="article-header">
+          <span class="guide-tag">Geolocation &amp; BGP</span>
+          <h1>Why IP Geolocation Databases Disagree: RIR Feeds, Anycast, and Subnet Reallocation</h1>
+          <p class="article-lead">
+            Query the same IPv4 address across three geolocation APIs and it is remarkably common to get three different cities—or even two different countries. That discrepancy is not a simple bug; it reflects the fact that IP addresses carry no native geographic coordinates and every database fuses imperfect, asynchronously updated signals.
+          </p>
+          <div class="article-meta">
+            <span>By Lumnoda Engineering</span>
+            <span>&middot;</span>
+            <time datetime="2026-12-30">December 30, 2026</time>
+            <span>&middot;</span>
+            <span>8 min read</span>
+          </div>
+        </header>
+
+        <figure class="cover-figure">
+          <picture>
+            <source srcset="/assets/guides/cover-geoip-drift.webp" type="image/webp" />
+            <img src="/assets/guides/cover-geoip-drift.jpg" width="1200" height="675" fetchpriority="high" alt="Minimalist geometric wireframe globe with glowing BGP Anycast routing arcs connecting network POPs and offset geolocation rings" />
+          </picture>
+          <figcaption>Modern routing decouples logical IP prefixes from fixed physical coordinates, especially across leased subnets and multi-POP Anycast deployments.</figcaption>
+        </figure>
+
+        <nav class="toc" aria-label="Table of contents">
+          <p class="toc-title">On this page</p>
+          <ol>
+            <li><a href="#no-native-gps">IP Protocols Have No Native Geography</a></li>
+            <li><a href="#four-inputs">Four Competing Inputs Behind GeoIP Databases</a></li>
+            <li><a href="#transfers-and-anycast">Subnet Transfers and BGP Anycast Drift</a></li>
+            <li><a href="#rfc-8805">How RFC 8805 Geofeeds Standardize Corrections</a></li>
+            <li><a href="#debugging-checklist">Engineering Checklist for Diagnosing GeoIP Mismatches</a></li>
+          </ol>
+        </nav>
+
+        <h2 id="no-native-gps">1. IP Protocols Have No Native Geography</h2>
+        <p>
+          IPv4 and IPv6 headers encode source and destination addresses purely for topological routing, not physical location. When an application needs to localize currency, enforce regional content licensing, or verify multi-region synthetic monitoring endpoints, it relies on an external mapping table—an IP geolocation database—that correlates CIDR prefixes with countries, administrative regions, and cities.
+        </p>
+        <p>
+          Because no single global authority tracks the exact physical cabinet where every <code>/24</code> subnet terminates on a given afternoon, geolocation providers act as data-fusion pipelines. Two providers looking at the exact same IP often weigh those input signals differently and rebuild their lookup tables on different schedules.
+        </p>
+
+        <h2 id="four-inputs">2. Four Competing Inputs Behind GeoIP Databases</h2>
+        <p>
+          Most commercial and open geolocation datasets assemble location estimates from four primary sources, each with distinct accuracy and freshness trade-offs:
+        </p>
+
+        <figure class="diagram-figure">
+          <img src="/assets/guides/fig-geoip-pipeline.svg" width="920" height="440" loading="lazy" alt="Pipeline diagram showing RIR WHOIS, RFC 8805 Geofeed CSVs, active RTT/BGP probes, and manual corrections flowing into vendor scoring engines and producing divergent city outputs" />
+          <figcaption>Figure 1 — Conflicting registry records, self-published geofeeds, active latency measurements, and stale local caches cause different applications to resolve the same IP to different locations.</figcaption>
+        </figure>
+
+        <ul>
+          <li><strong>RIR Registration Records (WHOIS / RDAP):</strong> Every IP allocation lists a country code and organization address at ARIN, RIPE NCC, APNIC, LACNIC, or AFRINIC. However, the RIR address frequently reflects the operator's <em>corporate headquarters</em> rather than where packets exit. A pan-European carrier headquartered in Amsterdam may route subnets out of Frankfurt, Madrid, and Milan while keeping <code>NL</code> on the parent block.</li>
+          <li><strong>Self-Published Geofeeds (RFC 8805):</strong> Network operators can publish a signed or RIR-referenced CSV file declaring the country, region, and city of each subnet. Providers that ingest RFC 8805 daily pick up redeployments rapidly; providers that crawl less often lag behind.</li>
+          <li><strong>Active Latency Triangulation &amp; BGP Landmarks:</strong> Probe-first providers run distributed ping and traceroute measurements from hundreds of known vantage points worldwide. Using speed-of-light constraints (fiber propagation runs roughly 200 km per millisecond one-way), they narrow down the physical metro area even when RIR records are stale.</li>
+          <li><strong>Reverse DNS Hints &amp; Manual Corrections:</strong> Router hostnames often embed IATA airport codes (such as <code>fra</code>, <code>sin</code>, <code>iad</code>, or <code>nrt</code>) or CLLI telecom codes. Providers also accept customer correction tickets, which take effect only after internal verification and the next database release cycle.</li>
+        </ul>
+
+        <h2 id="transfers-and-anycast">3. Subnet Transfers and BGP Anycast Drift</h2>
+        <p>
+          Even well-maintained GeoIP pipelines suffer systematic errors under two very common Internet architectures: rapid IPv4 subnet reallocation and BGP Anycast.
+        </p>
+
+        <figure class="diagram-figure">
+          <img src="/assets/guides/fig-anycast-vs-unicast-geo.svg" width="920" height="410" loading="lazy" alt="Side-by-side comparison of unicast subnet transfer drift from Dallas to Singapore versus a BGP Anycast prefix announced simultaneously from Tokyo, Frankfurt, and Ashburn" />
+          <figcaption>Figure 2 — Transferred unicast subnets suffer temporary lag until databases refresh; BGP Anycast prefixes have no single physical city at all.</figcaption>
+        </figure>
+
+        <h3>Unicast IPv4 Transfers and Leasing</h3>
+        <p>
+          When an enterprise or cloud provider leases a <code>/24</code> block that was previously routed in Dallas and announces it from a Singapore datacenter, BGP converges worldwide in minutes. Yet downstream GeoIP databases—and especially <em>self-hosted local MMDB snapshots</em> embedded inside customer applications—can continue reporting Dallas for weeks or months. That is why an API test against Service A may see Singapore while Service B (still running a six-month-old local GeoLite2 file) still sees the United States.
+        </p>
+
+        <h3>BGP Anycast Prefixes</h3>
+        <p>
+          With BGP Anycast (widely used by DNS resolvers such as <code>1.1.1.1</code> and <code>8.8.8.8</code>, CDNs, and edge platforms), the exact same IP prefix is announced simultaneously from dozens or hundreds of Points of Presence worldwide. A user in Tokyo reaches a Tokyo router, while a user in Frankfurt reaches a Frankfurt router. Because traditional GeoIP tables map each prefix to a single latitude/longitude pair, Anycast addresses inevitably produce misleading city coordinates unless the lookup system checks an explicit <code>anycast</code> flag.
+        </p>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Symptom</th>
+                <th>Most Likely Root Cause</th>
+                <th>How to Confirm Quickly</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>RIR says Country A; probe APIs say Country B</td>
+                <td>Cross-border IPv4 lease or regional carrier HQ address</td>
+                <td>Measure RTT from probes in both countries; check penultimate traceroute hop</td>
+              </tr>
+              <tr>
+                <td>Major GeoIP APIs agree, but one website disagrees</td>
+                <td>Target app uses a stale local MMDB or proprietary cache</td>
+                <td>Compare fresh MaxMind / IPinfo / RIPEstat outputs against the app's observed region</td>
+              </tr>
+              <tr>
+                <td>City jumps or returns headquarters (e.g., US) globally</td>
+                <td>BGP Anycast prefix announced across multiple continents</td>
+                <td>Query RIPEstat or BGP Looking Glasses from 3 continents; inspect hop latency</td>
+              </tr>
+              <tr>
+                <td>Wrong city within the right country</td>
+                <td>Residential ISP aggregates DHCP pools at a regional BNG</td>
+                <td>Check city-level accuracy limits; broadband pools often terminate 50–300 km away</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h2 id="rfc-8805">4. How RFC 8805 Geofeeds Standardize Corrections</h2>
+        <p>
+          Historically, fixing a mislocated IP range meant filing manual web forms with a dozen separate GeoIP vendors every time a subnet moved. <strong>RFC 8805</strong> (and its discovery companion <strong>RFC 9092</strong>) solved this by letting prefix holders publish a plain UTF-8 CSV file at an HTTPS URL referenced directly inside their RIR <code>inetnum</code> or RDAP <code>remarks</code> block:
+        </p>
+        <pre><code># Example RFC 8805 Geofeed CSV (using RFC 5737 documentation prefixes)
+# format: ip_prefix,alpha2code,region,city,postal_code
+198.51.100.0/24,DE,DE-HE,Frankfurt,
+203.0.113.0/24,SG,SG-01,Singapore,</code></pre>
+        <p>
+          Because RFC 9092 ties the geofeed URL to the authoritative RIR record (optionally protected by RPKI/RPSLS validation), major GeoIP providers can verify that the true prefix operator authored the update and ingest changes automatically within days instead of months.
+        </p>
+
+        <h2 id="debugging-checklist">5. Engineering Checklist for Diagnosing GeoIP Mismatches</h2>
+        <p>
+          When an automated monitoring probe or regional QA check reports an unexpected location, run through this four-step diagnostic sequence before assuming the network itself is misrouted:
+        </p>
+        <ol>
+          <li><strong>Measure physical RTT first:</strong> Physics does not lie. A packet cannot travel from Frankfurt to Tokyo and back in 15 ms. Running a quick traceroute or ping from a known regional vantage point immediately tells you where the IP physically terminates.</li>
+          <li><strong>Check for an RFC 8805 Geofeed pointer in RDAP:</strong> Inspect the RDAP <code>remarks</code> and <code>links</code> fields (see our <a href="/guides/rdap-reverse-dns-ip-prefix-lookup-guide">RDAP &amp; Reverse DNS guide</a>) to see whether the operator declared an authoritative city feed.</li>
+          <li><strong>Compare at least three independent GeoIP sources:</strong> Cross-checking one registry-oriented lookup, one probe-first lookup, and one public BGP looking glass distinguishes true routing errors from single-vendor database lag.</li>
+          <li><strong>Account for downstream cache latency:</strong> Even after a geofeed updates, third-party SaaS platforms that bundle static MMDB files into container images may need 2–6 weeks to absorb the refresh.</li>
+        </ol>
+
+        <div class="callout">
+          <strong>Key takeaway:</strong> Treat IP geolocation as a probabilistic signal with country-level reliability around 98–99% for stable unicast ranges, lower accuracy at the city level (especially on mobile and broadband pools), and zero single-city meaning on BGP Anycast prefixes.
+        </div>
+
+        <section class="related-box" aria-label="Related guides">
+          <h2>Continue Reading</h2>
+          <div class="guides-grid">
+            <a class="guide-card" href="/guides/isp-vs-datacenter-vs-residential-ips-asn-rir">
+              <div class="guide-card-body">
+                <span class="guide-tag">ASN &amp; Registries</span>
+                <h3>ISP vs. Datacenter vs. Residential IPs</h3>
+                <p>How RIR records, BGP peering graphs, and reverse DNS conventions separate hosting, static ISP, and broadband pools.</p>
+              </div>
+            </a>
+            <a class="guide-card" href="/guides/rdap-reverse-dns-ip-prefix-lookup-guide">
+              <div class="guide-card-body">
+                <span class="guide-tag">Diagnostics &amp; CLI</span>
+                <h3>Practical Guide to RDAP, Reverse DNS &amp; Prefix Lookup</h3>
+                <p>CLI recipes with curl, jq, and dig to verify RIR allocation data, origin ASNs, and FCrDNS alignment.</p>
+              </div>
+            </a>
+          </div>
+        </section>
+      </article>
+    </main>
+
+    <footer class="site-footer">
+      <span>&copy; 2026 Lumnoda. All rights reserved.</span>
+      <nav aria-label="Footer">
+        <a href="/guides">Guides</a>
+        <a href="/privacy">Privacy Policy</a>
+        <a href="/terms">Terms of Service</a>
+      </nav>
+    </footer>
+  </div>
+</body>
+</html>

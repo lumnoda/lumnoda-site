@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Technical Guides — IP Allocation, BGP Routing &amp; RDAP | Lumnoda</title>
+  <meta name="description" content="Engineering guides from Lumnoda covering ASN classification, RIR allocation records, IP geolocation drift, BGP Anycast, RDAP lookups, and reverse DNS verification." />
+  <link rel="canonical" href="https://lumnoda.com/guides" />
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="/assets/site.css" />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="Lumnoda" />
+  <meta property="og:title" content="Technical Guides — IP Allocation, BGP Routing &amp; RDAP | Lumnoda" />
+  <meta property="og:description" content="Practical engineering references on ASN classification, IP geolocation databases, BGP Anycast, RDAP, and reverse DNS verification." />
+  <meta property="og:url" content="https://lumnoda.com/guides" />
+  <meta property="og:image" content="https://lumnoda.com/assets/guides/cover-asn-rir.jpg" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="675" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="Technical Guides — Lumnoda" />
+  <meta name="twitter:description" content="Practical engineering references on ASN classification, IP geolocation drift, RDAP, and reverse DNS." />
+  <meta name="twitter:image" content="https://lumnoda.com/assets/guides/cover-asn-rir.jpg" />
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "CollectionPage",
+    "name": "Lumnoda Technical Guides",
+    "url": "https://lumnoda.com/guides",
+    "description": "Engineering guides on IP address allocation, ASN classification, geolocation databases, RDAP, and reverse DNS diagnostics.",
+    "publisher": {
+      "@type": "Organization",
+      "name": "Lumnoda",
+      "url": "https://lumnoda.com/"
+    },
+    "hasPart": [
+      {
+        "@type": "TechArticle",
+        "headline": "ISP vs. Datacenter vs. Residential IPs: How ASN Types & RIR Records Actually Work",
+        "url": "https://lumnoda.com/guides/isp-vs-datacenter-vs-residential-ips-asn-rir"
+      },
+      {
+        "@type": "TechArticle",
+        "headline": "Why IP Geolocation Databases Disagree: RIR Feeds, Anycast, and Subnet Reallocation",
+        "url": "https://lumnoda.com/guides/why-ip-geolocation-databases-disagree"
+      },
+      {
+        "@type": "TechArticle",
+        "headline": "A Practical Guide to RDAP, Reverse DNS (PTR), and IP Prefix Lookup",
+        "url": "https://lumnoda.com/guides/rdap-reverse-dns-ip-prefix-lookup-guide"
+      }
+    ]
+  }
+  </script>
+</head>
+<body>
+  <div class="wrap">
+    <header class="site-header">
+      <a class="brand" href="/">
+        <svg width="28" height="28" viewBox="0 0 28 28" fill="none" aria-hidden="true">
+          <rect width="28" height="28" rx="7" fill="#0f172a" />
+          <circle cx="9.5" cy="14" r="3" fill="#38bdf8" />
+          <circle cx="18.5" cy="9.5" r="2.5" fill="#e0f2fe" />
+          <circle cx="18.5" cy="18.5" r="2.5" fill="#7dd3fc" />
+          <path d="M12.2 12.7L16.2 10.6M12.2 15.3L16.2 17.4" stroke="#38bdf8" stroke-width="1.6" stroke-linecap="round" />
+        </svg>
+        <span>Lumnoda</span>
+      </a>
+      <nav class="top-nav" aria-label="Primary">
+        <a href="/">Overview</a>
+        <a href="/guides" aria-current="page">Guides</a>
+      </nav>
+    </header>
+
+    <main style="padding: 48px 0 36px;">
+      <span class="badge">Network Engineering Notes</span>
+      <h1 style="font-size: clamp(30px, 4.5vw, 42px); line-height: 1.15; letter-spacing: -0.03em; margin: 14px 0 14px;">Technical Guides on IP &amp; Routing Infrastructure</h1>
+      <p style="font-size: 17px; color: var(--muted); max-width: 64ch; margin: 0 0 32px;">
+        Vendor-neutral references on how Internet number resources, Autonomous Systems, geolocation feeds, RDAP registries, and reverse DNS behave in production networks.
+      </p>
+
+      <section class="guides-grid" aria-label="Published technical guides">
+        <a class="guide-card" href="/guides/isp-vs-datacenter-vs-residential-ips-asn-rir">
+          <div class="guide-card-media">
+            <picture>
+              <source srcset="/assets/guides/cover-asn-rir.webp" type="image/webp" />
+              <img src="/assets/guides/cover-asn-rir.jpg" width="1200" height="675" alt="Isometric translucent network topology clusters linked by luminous sky-blue optical routing arcs" />
+            </picture>
+          </div>
+          <div class="guide-card-body">
+            <span class="guide-tag">ASN &amp; Registries</span>
+            <h3>ISP vs. Datacenter vs. Residential IPs: How ASN Types &amp; RIR Records Actually Work</h3>
+            <p>How IANA, RIRs, BGP announcements, and rDNS telemetry separate hosting ranges, static ISP allocations, and residential broadband pools.</p>
+            <span class="guide-meta">Dec 30, 2026 &middot; 9 min read</span>
+          </div>
+        </a>
+
+        <a class="guide-card" href="/guides/why-ip-geolocation-databases-disagree">
+          <div class="guide-card-media">
+            <picture>
+              <source srcset="/assets/guides/cover-geoip-drift.webp" type="image/webp" />
+              <img src="/assets/guides/cover-geoip-drift.jpg" width="1200" height="675" alt="Minimalist wireframe globe with luminous BGP Anycast routing arcs and concentric geolocation rings" />
+            </picture>
+          </div>
+          <div class="guide-card-body">
+            <span class="guide-tag">Geolocation &amp; BGP</span>
+            <h3>Why IP Geolocation Databases Disagree: RIR Feeds, Anycast, and Subnet Reallocation</h3>
+            <p>Why the exact same IP returns different cities across GeoIP providers, how RFC 8805 geofeeds help, and how engineers debug location drift.</p>
+            <span class="guide-meta">Dec 30, 2026 &middot; 8 min read</span>
+          </div>
+        </a>
+
+        <a class="guide-card" href="/guides/rdap-reverse-dns-ip-prefix-lookup-guide">
+          <div class="guide-card-media">
+            <picture>
+              <source srcset="/assets/guides/cover-rdap-ptr.webp" type="image/webp" />
+              <img src="/assets/guides/cover-rdap-ptr.jpg" width="1200" height="675" alt="Isometric frosted-glass inspection lenses along bidirectional luminous optical query beams" />
+            </picture>
+          </div>
+          <div class="guide-card-body">
+            <span class="guide-tag">Diagnostics &amp; CLI</span>
+            <h3>A Practical Guide to RDAP, Reverse DNS (PTR), and IP Prefix Lookup</h3>
+            <p>Step-by-step curl and dig workflows for querying RFC 7484 RDAP endpoints, inspecting BGP origin ASNs, and validating FCrDNS alignment.</p>
+            <span class="guide-meta">Dec 30, 2026 &middot; 9 min read</span>
+          </div>
+        </a>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <span>&copy; 2026 Lumnoda. All rights reserved.</span>
+      <nav aria-label="Footer">
+        <a href="/guides">Guides</a>
+        <a href="/privacy">Privacy Policy</a>
+        <a href="/terms">Terms of Service</a>
+      </nav>
+    </footer>
+  </div>
+</body>
+</html>
